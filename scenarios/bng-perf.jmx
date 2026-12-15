@@ -13440,14 +13440,15 @@ Set createThreads=0 to disable the group entirely.</stringProp>
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">// Build one POST /projects/new body with `parcels` baseline habitats.
 // Keys mirror scripts/seed-via-api.mjs exactly: the backend&apos;s habitatSchema
-// rejects unknown keys, so every key here must be one it recognises.
+// rejects unknown keys, so every key here must be one it recognises, and a
+// stored baseline must name the BNG Service template it came from.
 // Written with .times{} / .append() so this script contains no XML-special
 // characters and needs no escaping inside the .jmx.
 def parcels = (vars.get(&apos;createParcels&apos;) ?: &apos;25&apos;) as int
 def sb = new StringBuilder(parcels * 210 + 128)
 sb.append(&apos;{&quot;project&quot;:{&quot;name&quot;:&quot;perf-create &apos;)
   .append(UUID.randomUUID().toString())
-  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;habitats&quot;:[&apos;)
+  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;},&quot;habitats&quot;:[&apos;)
 parcels.times { i -&gt;
   if (i) { sb.append(&apos;,&apos;) }
   sb.append(&apos;{&quot;featureId&quot;:&quot;&apos;).append(UUID.randomUUID().toString())
@@ -13555,14 +13556,15 @@ environment. Set createLargeLoops=0 to skip the probe.</stringProp>
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">// Build one POST /projects/new body with `parcels` baseline habitats.
 // Keys mirror scripts/seed-via-api.mjs exactly: the backend&apos;s habitatSchema
-// rejects unknown keys, so every key here must be one it recognises.
+// rejects unknown keys, so every key here must be one it recognises, and a
+// stored baseline must name the BNG Service template it came from.
 // Written with .times{} / .append() so this script contains no XML-special
 // characters and needs no escaping inside the .jmx.
 def parcels = (vars.get(&apos;createLargeParcels&apos;) ?: &apos;25&apos;) as int
 def sb = new StringBuilder(parcels * 210 + 128)
 sb.append(&apos;{&quot;project&quot;:{&quot;name&quot;:&quot;perf-create &apos;)
   .append(UUID.randomUUID().toString())
-  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;habitats&quot;:[&apos;)
+  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;},&quot;habitats&quot;:[&apos;)
 parcels.times { i -&gt;
   if (i) { sb.append(&apos;,&apos;) }
   sb.append(&apos;{&quot;featureId&quot;:&quot;&apos;).append(UUID.randomUUID().toString())
