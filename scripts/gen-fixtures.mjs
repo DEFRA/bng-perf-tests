@@ -9,17 +9,11 @@
  * files for the same bng-library pin — a diff here means the generator
  * changed, not chance.
  *
- * There is one set per upload template, the same four sizes in each:
- *   baseline-<size>.gpkg  the legacy (Natural England) baseline, for a run
- *                         against a service with the service-template flag off
- *   template-<size>.gpkg  the BNG Service template, one file holding both
- *                         stages, for a run with the flag on
- * Each manifest entry names its `template` (legacy | service), so a reader
- * picks the set the run is for. The legacy set goes when the legacy template
- * is decommissioned (BMD-1097).
+ * Each fixture, template-<size>.gpkg, is the BNG Service template, one file
+ * holding both stages.
  *
  * stage-uploads.mjs matches each requested size against fixtures/manifest.json
- * by template, label AND parcel count, and falls back to generating at run
+ * by label AND parcel count, and falls back to generating at run
  * time when they differ — so UPLOAD_SIZES still works with any parcel count;
  * only the defaults below get the committed fast path.
  *
@@ -29,7 +23,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { makeGeoPackage, makeTemplateGeoPackage } from './make-gpkg.mjs'
+import { makeGeoPackage } from './make-gpkg.mjs'
 
 const FIXTURES_DIR = join(import.meta.dirname, '..', 'fixtures')
 
@@ -45,24 +39,17 @@ const SIZES = [
   { label: 'xlarge', parcels: 12000 }
 ]
 
-const TEMPLATES = [
-  { template: 'legacy', prefix: 'baseline', make: makeGeoPackage },
-  { template: 'service', prefix: 'template', make: makeTemplateGeoPackage }
-]
-
 mkdirSync(FIXTURES_DIR, { recursive: true })
 
 const entries = []
-for (const { template, prefix, make } of TEMPLATES) {
-  for (const { label, parcels } of SIZES) {
-    const file = `${prefix}-${label}.gpkg`
-    const { bytes, generationMs } = make(join(FIXTURES_DIR, file), parcels)
-    entries.push({ template, label, parcels, file, bytes })
-    process.stderr.write(
-      `▸ ${template} ${label}: ${parcels} parcels → ${file}, ${(bytes / 1024).toFixed(0)} KB ` +
-        `(${(generationMs / 1000).toFixed(1)}s)\n`
-    )
-  }
+for (const { label, parcels } of SIZES) {
+  const file = `template-${label}.gpkg`
+  const { bytes, generationMs } = makeGeoPackage(join(FIXTURES_DIR, file), parcels)
+  entries.push({ label, parcels, file, bytes })
+  process.stderr.write(
+    `▸ ${label}: ${parcels} parcels → ${file}, ${(bytes / 1024).toFixed(0)} KB ` +
+      `(${(generationMs / 1000).toFixed(1)}s)\n`
+  )
 }
 
 writeFileSync(
