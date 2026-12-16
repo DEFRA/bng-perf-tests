@@ -63,7 +63,9 @@ function seedSql(parcels, sub) {
 VALUES ('${PROJECT_ID}', '${sub}', NULL, NULL,
   jsonb_build_object(
     'name', 'Perf big baseline',
-    'baseline', jsonb_build_object('habitats', (
+    'baseline', jsonb_build_object(
+      'template', jsonb_build_object('name', 'bng-service', 'version', '1.0'),
+      'habitats', (
       SELECT jsonb_agg(jsonb_build_object(
         'featureId', gen_random_uuid(),
         'parcelRef', 'p' || g,

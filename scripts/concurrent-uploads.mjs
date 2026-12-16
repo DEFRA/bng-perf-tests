@@ -1,7 +1,6 @@
 /**
- * Fire N concurrent GeoPackage uploads at a running BNG Metric service — legacy
- * baselines, or the BNG Service template with --template — and watch them all
- * happen at once, in tiled browser windows.
+ * Fire N concurrent BNG Service template GeoPackage uploads at a running BNG
+ * Metric service and watch them all happen at once, in tiled browser windows.
  *
  * This is a watch-it-happen tool, not a load generator. The JMeter plan next to
  * it is the thing that measures; this is for seeing with your own eyes what a
@@ -50,17 +49,14 @@ const DEFAULT_SIZE = 'large'
 const DEFAULT_COUNT = 4
 
 /**
- * Which upload page each template's file goes through.
+ * The upload page the file goes through.
  *
  * A BNG Service template file holds both stages, and the frontend has no
  * combined page yet: the post-intervention page is the one whose validate
- * stores both, and it does not need a baseline first. Against a service with
- * SERVICE_TEMPLATE_ENABLED=true that is the template upload a user makes.
+ * stores both, and it does not need a baseline first. That is the upload a
+ * user makes.
  */
-export const UPLOAD_PAGES = Object.freeze({
-  legacy: 'upload-baseline-file',
-  service: 'upload-post-intervention-file'
-})
+export const UPLOAD_PAGE = 'upload-post-intervention-file'
 
 /**
  * Hard ceiling on windows.
@@ -187,13 +183,11 @@ Options
                        with each other and you are measuring this machine.
   --size <label>       Which of the suite's fixtures to upload:
                        normal (80 parcels) | medium (800) | large (5,000) |
-                       xlarge (12,000). Default ${DEFAULT_SIZE}.
-  --template           Upload the BNG Service template instead of the legacy
-                       baseline: the size's template-<size>.gpkg, through the
-                       post-intervention upload page. Needs a service with
-                       SERVICE_TEMPLATE_ENABLED=true. With --file, the file
-                       must be a template GeoPackage.
-  --file <path>        Upload a GeoPackage of your own instead of --size.
+                       xlarge (12,000). Default ${DEFAULT_SIZE}. Each is the
+                       size's template-<size>.gpkg, uploaded through the
+                       post-intervention upload page.
+  --file <path>        Upload a BNG Service template GeoPackage of your own
+                       instead of --size.
   --auth <provider>    one-login | government-gateway | auto (default).
                        auto drives whichever sign-in page actually renders.
   --cols <n>           Tile columns. Default: roughly square.
@@ -219,10 +213,6 @@ Examples
   BNG_PASSWORD=... node scripts/concurrent-uploads.mjs \\
     --url https://bng-metric-frontend.dev.cdp-int.defra.cloud \\
     --user 123456789012 --count 9 --size xlarge --screen 3440x1440 --keep-open
-
-  # Four BNG Service template uploads, at a service with the template enabled
-  node scripts/concurrent-uploads.mjs \\
-    --url http://localhost:3000 --user 123456789012 --template
 `
 
 /** Options that take a value. Anything else with a `--` is a mistake. */
@@ -249,7 +239,6 @@ const FLAG_OPTIONS = new Set([
   '--manual-login',
   '--show-login',
   '--share-session',
-  '--template',
   '--help',
   '-h'
 ])
@@ -778,7 +767,7 @@ export async function stageUpload(
   baseUrl,
   filePath,
   label,
-  uploadPage = UPLOAD_PAGES.legacy
+  uploadPage = UPLOAD_PAGE
 ) {
   await page.goto(`${baseUrl}/manage-projects`, {
     waitUntil: 'domcontentloaded',
@@ -1238,33 +1227,20 @@ export function parseCols(value) {
   return cols
 }
 
-/**
- * The size ladder this suite already generates and commits, for one template.
- *
- * The manifest lists every size once per template, under the same labels, so
- * an unfiltered lookup by label would find whichever came first. An entry with
- * no `template` predates the field and is the legacy one.
- */
-export async function readSizes(template = 'legacy') {
-  return JSON.parse(await fs.readFile(MANIFEST, 'utf8')).sizes.filter(
-    (entry) => (entry.template ?? 'legacy') === template
-  )
-}
-
-/** `--template` on the command line, as the template it asks for. */
-export function templateOf(args) {
-  return args.template ? 'service' : 'legacy'
+/** The size ladder this suite already generates and commits. */
+export async function readSizes() {
+  return JSON.parse(await fs.readFile(MANIFEST, 'utf8')).sizes
 }
 
 /**
  * Pick the GeoPackage to upload: a size label from the suite's own ladder, or
  * an explicit path for a file of your own.
  */
-export async function resolveUploadFile({ file, size, template = 'legacy' }) {
+export async function resolveUploadFile({ file, size }) {
   if (file) {
     return path.isAbsolute(file) ? file : path.resolve(process.cwd(), file)
   }
-  const sizes = await readSizes(template)
+  const sizes = await readSizes()
   const wanted = size ?? DEFAULT_SIZE
   const match = sizes.find((entry) => entry.label === wanted)
   if (!match) {
@@ -1314,8 +1290,7 @@ async function resolveOptions(args) {
 
   const count = parseCount(args.count)
 
-  const template = templateOf(args)
-  const filePath = await resolveUploadFile({ ...args, template })
+  const filePath = await resolveUploadFile(args)
   try {
     await fs.access(filePath)
   } catch {
@@ -1372,8 +1347,7 @@ async function resolveOptions(args) {
     shareSession,
     count,
     filePath,
-    template,
-    uploadPage: UPLOAD_PAGES[template],
+    uploadPage: UPLOAD_PAGE,
     headless: Boolean(args.headless),
     keepOpen: Boolean(args['keep-open']),
     staggerMs,
@@ -1388,7 +1362,7 @@ async function resolveOptions(args) {
 function describeRun(opts, layout) {
   info(color('blue', `> ${opts.baseUrl}`))
   info(`  file     ${path.basename(opts.filePath)}`)
-  info(`  page     /projects/<id>/${opts.uploadPage} (${opts.template} template)`)
+  info(`  page     /projects/<id>/${opts.uploadPage}`)
   info(`  windows  ${opts.count} (${layout.cols}x${layout.rows} grid)`)
   if (!opts.headless) {
     info(

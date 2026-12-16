@@ -23,52 +23,23 @@
  * property channel. Plus a projects CSV written to disk for JMeter's CSV Data
  * Set.
  *
- * UPLOAD_TEMPLATE picks which upload template the run stages, and must match
- * the target service's SERVICE_TEMPLATE_ENABLED flag:
- *   legacy   (default) the Natural England baseline, plus a generated
- *            post-intervention file paired with it — for scenarios/bng-perf.jmx
- *            against a service with the flag off
- *   service  the BNG Service template: ONE file per size holding both stages,
- *            staged once and used as both uploadId_<label> and
- *            piUploadId_<label> — for scenarios/bng-perf-template.jmx against a
- *            service with the flag on. Goes when the legacy template is
- *            decommissioned (BMD-1097), and with it the legacy branch.
+ * Every upload is the BNG Service template: ONE file per size holding both
+ * stages, staged once and used as both uploadId_<label> and
+ * piUploadId_<label>.
  */
 import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import {
-  makeGeoPackage,
-  makeGeoPackagePair,
-  makeTemplateGeoPackage
-} from './make-gpkg.mjs'
+import { makeGeoPackage } from './make-gpkg.mjs'
 
-export const LEGACY_TEMPLATE = 'legacy'
-export const SERVICE_TEMPLATE = 'service'
-
-/** The plan each upload template is staged for, named in errors. */
-export const PLAN_FOR_TEMPLATE = Object.freeze({
-  [LEGACY_TEMPLATE]: 'scenarios/bng-perf.jmx',
-  [SERVICE_TEMPLATE]: 'scenarios/bng-perf-template.jmx'
-})
+/** The plan the uploads are staged for, named in errors. */
+const PLAN = 'scenarios/bng-perf.jmx'
 
 /**
- * Parse UPLOAD_TEMPLATE. Loud on an unknown value: staging the wrong template
- * would have every validate in the run refused at the format gate, which reads
- * in the report as a service failing rather than a mistyped setting.
- *
- * @param {string | undefined} value
- * @returns {'legacy' | 'service'}
+ * The endpoint that loads a whole upload into a project: the post-intervention
+ * one, which stores both stages of a BNG Service template file.
  */
-export function parseUploadTemplate(value) {
-  const template = String(value || LEGACY_TEMPLATE).trim().toLowerCase()
-  if (!(template in PLAN_FOR_TEMPLATE)) {
-    throw new Error(
-      `UPLOAD_TEMPLATE must be one of ${Object.keys(PLAN_FOR_TEMPLATE).join(', ')} (got: ${value})`
-    )
-  }
-  return template
-}
+export const PREPARE_ENDPOINT = '/post-intervention/validate'
 
 const API_BASE_URL = process.env.API_BASE_URL
 const BEARER_TOKEN = process.env.BEARER_TOKEN
@@ -141,8 +112,7 @@ const DEFAULT_SIZES = 'normal:80,medium:800,large:5000,xlarge:12000'
 /**
  * The size labels the JMeter plan is wired to.
  *
- * Both plans (`scenarios/bng-perf.jmx`, `scenarios/bng-perf-template.jmx`)
- * read `uploadId_normal` / `_medium` / `_large` /
+ * The plan (`scenarios/bng-perf.jmx`) reads `uploadId_normal` / `_medium` / `_large` /
  * `_xlarge` by name, one hard-coded sampler each, and every concurrency phase
  * reads `uploadId_large`. So UPLOAD_SIZES sets how big each step is — that is
  * what it is for — but not what the steps are called. A label the plan does not
@@ -210,7 +180,7 @@ function parseSizes(spec) {
 }
 
 /** Reject a size spec the plan cannot consume, naming the fix. */
-function assertPlanLabels(sizes, template) {
+function assertPlanLabels(sizes) {
   const got = sizes.map((s) => s.label)
   const missing = PLAN_SIZE_LABELS.filter((label) => !got.includes(label))
   const unknown = got.filter((label) => !PLAN_SIZE_LABELS.includes(label))
@@ -224,7 +194,7 @@ function assertPlanLabels(sizes, template) {
     .filter(Boolean)
     .join('; ')
   throw new Error(
-    `UPLOAD_SIZES must name exactly the labels ${PLAN_FOR_TEMPLATE[template]} reads ` +
+    `UPLOAD_SIZES must name exactly the labels ${PLAN} reads ` +
       `(${PLAN_SIZE_LABELS.join(', ')}) — ${detail}. Change the parcel counts, not the labels.`
   )
 }
@@ -392,23 +362,17 @@ async function uploadOnce(filePath, bytes) {
 
 /**
  * The manifest entry for a size, when there is one. fixtures/manifest.json
- * (written by gen-fixtures.mjs) is matched on template, label AND parcel
- * count, so a UPLOAD_SIZES override that changes a count simply falls back to
- * generating — the fast path never uploads a file of the wrong size, or the
- * wrong template, under the right name. An entry with no `template` predates
- * the BNG Service set and is legacy.
+ * (written by gen-fixtures.mjs) is matched on label AND parcel count, so a
+ * UPLOAD_SIZES override that changes a count simply falls back to generating —
+ * the fast path never uploads a file of the wrong size under the right name.
  *
  * @param {{ sizes?: object[] } | null | undefined} manifest
- * @param {{ template: string, label: string, parcels: number }} size
+ * @param {{ label: string, parcels: number }} size
  */
-export function manifestEntry(manifest, { template, label, parcels }) {
+export function manifestEntry(manifest, { label, parcels }) {
   return (
-    manifest?.sizes?.find(
-      (s) =>
-        (s.template ?? LEGACY_TEMPLATE) === template &&
-        s.label === label &&
-        s.parcels === parcels
-    ) ?? null
+    manifest?.sizes?.find((s) => s.label === label && s.parcels === parcels) ??
+    null
   )
 }
 
@@ -423,8 +387,8 @@ function committedFixture(size) {
   return entry ? { path: join(FIXTURES_DIR, entry.file), bytes: entry.bytes } : null
 }
 
-async function stageOneSize({ template, label, parcels }) {
-  const fixture = committedFixture({ template, label, parcels })
+async function stageOneSize({ label, parcels }) {
+  const fixture = committedFixture({ label, parcels })
   let filePath
   let bytes
   if (fixture) {
@@ -434,12 +398,9 @@ async function stageOneSize({ template, label, parcels }) {
         `(committed fixture) — uploading\n`
     )
   } else {
-    const service = template === SERVICE_TEMPLATE
-    filePath = join(STAGE_DIR, `${service ? 'template' : 'baseline'}-${label}.gpkg`)
+    filePath = join(STAGE_DIR, `template-${label}.gpkg`)
     let generationMs
-    ;({ bytes, generationMs } = (
-      service ? makeTemplateGeoPackage : makeGeoPackage
-    )(filePath, parcels))
+    ;({ bytes, generationMs } = makeGeoPackage(filePath, parcels))
     // Generation time is logged because it is super-linear in parcel count and
     // is pure setup cost — a task that looks slow to start is usually the top
     // of the size ramp being built, not the service being slow.
@@ -452,11 +413,7 @@ async function stageOneSize({ template, label, parcels }) {
   try {
     const uploadId = await uploadAndWait(filePath, bytes)
     process.stderr.write(`  ready: ${uploadId}\n`)
-    // `template` has to travel with the upload. The prepared pools and the
-    // post-intervention ladder decide their endpoint and their file from it,
-    // and a size that lost it is staged as legacy — a template run then
-    // measures a legacy pair the flag-on service refuses.
-    return stagedSize({ template, label, parcels, bytes, uploadId })
+    return { label, parcels, bytes, uploadId }
   } finally {
     // A generated file has served its purpose either way — on success the
     // bytes now live in S3, and on failure a 9 MB scratch file has no reason
@@ -555,17 +512,16 @@ function writeCsv(path, rows) {
  * from S3 each time. Uploading N copies would multiply the slowest part of
  * staging by N for no difference in the resulting documents.
  *
- * A BNG Service template file goes in through the post-intervention endpoint,
- * the user's single-file upload, so each prepared project holds both stages —
- * a baseline to edit and fetch, and the post-intervention document a real
- * template project has. The legacy baseline goes in through its own endpoint.
+ * The file goes in through the post-intervention endpoint, the user's
+ * single-file upload, so each prepared project holds both stages — a baseline
+ * to edit and fetch, and the post-intervention document a real project has.
  *
  * Sequential, like the rest of staging: this is setup, and running it
  * concurrently would put the burst we are about to measure onto the service
  * before the measurement starts.
  */
-async function preparePool({ template, label, count, uploadId }) {
-  const endpoint = validateEndpointFor(template)
+async function preparePool({ label, count, uploadId }) {
+  const endpoint = PREPARE_ENDPOINT
   const projects = []
   for await (const i of sequentially(steps(count))) {
     const created = await postJson(`${API_BASE_URL}/projects/new`, {
@@ -618,106 +574,24 @@ async function preparedRows(projectIds) {
 }
 
 /**
- * Stage the post-intervention half of the pair.
+ * Explain a preflight validate the service refused. The format gate refuses a
+ * file in a template version the service does not read, and every validate in
+ * the plan would then be refused the same way. Null when the result is a pass.
  *
- * `deriveBaselineFromSynthetic` produces the baseline BY CLEARING the proposed
- * columns of a synthetic file, so regenerating the pair at the same seed
- * reproduces both halves — the baseline half byte-identical to the committed
- * fixture already staged, and the post-intervention half sharing its redline
- * and every feature ref. That shared-ref property is the whole point: the
- * backend reconciles a post-intervention upload against the stored baseline,
- * and an independently generated file would reconcile against nothing.
- */
-async function stagePostIntervention({ label, parcels }) {
-  const baselinePath = join(STAGE_DIR, `pair-baseline-${label}.gpkg`)
-  const piPath = join(STAGE_DIR, `post-intervention-${label}.gpkg`)
-  const { postIntervention } = makeGeoPackagePair(baselinePath, piPath, parcels)
-  process.stderr.write(
-    `▸ ${label} post-intervention: ${parcels} parcels, ` +
-      `${(postIntervention.bytes / 1024).toFixed(0)} KB ` +
-      `(generated in ${(postIntervention.generationMs / 1000).toFixed(1)}s) — uploading\n`
-  )
-  try {
-    const uploadId = await uploadAndWait(piPath, postIntervention.bytes)
-    process.stderr.write(`  ready: ${uploadId}\n`)
-    return uploadId
-  } finally {
-    // The baseline half was only ever needed to derive the other one — the
-    // committed fixture is what actually got staged — and neither has any
-    // reason to sit in the container for the rest of the run.
-    rmSync(baselinePath, { force: true })
-    rmSync(piPath, { force: true })
-  }
-}
-
-/**
- * A staged size, with the template it was staged as kept on it.
- *
- * @param {{ template: string, label: string, parcels: number, bytes: number, uploadId: string }} size
- */
-export function stagedSize(size) {
-  return {
-    template: size.template,
-    label: size.label,
-    parcels: size.parcels,
-    bytes: size.bytes,
-    uploadId: size.uploadId
-  }
-}
-
-/**
- * The upload the post-intervention ladder should replay, or null when the
- * run has to stage a paired legacy file.
- *
- * A BNG Service template file already holds the post-intervention stage, so
- * the upload staged for the size is the one. A legacy size, and a size whose
- * template was never recorded, needs the pair.
- *
- * @param {{ template?: string, uploadId?: string }} size
- * @returns {string | null}
- */
-export function stagedPostInterventionUploadId(size) {
-  return size?.template === SERVICE_TEMPLATE ? size.uploadId : null
-}
-
-/**
- * The endpoint that loads a whole upload into a project: the baseline one for
- * a legacy baseline, the post-intervention one for a BNG Service template file
- * (which stores both of its stages from there).
- *
- * @param {string} template
- */
-export function validateEndpointFor(template) {
-  return template === SERVICE_TEMPLATE
-    ? '/post-intervention/validate'
-    : '/baseline/validate'
-}
-
-/**
- * Explain a preflight validate the format gate refused, naming the likely fix.
- *
- * Neither template is accepted by a service set for the other, and nothing
- * auto-detects the format: the flag alone decides. So an upload refused at the
- * gate almost always means the run's UPLOAD_TEMPLATE does not match the target
- * backend's SERVICE_TEMPLATE_ENABLED — and every validate in the plan would be
- * refused the same way. Null when the result is a pass.
- *
- * @param {string} template the run's UPLOAD_TEMPLATE
  * @param {{ valid?: boolean, errors?: { code?: string }[] } | null} result
  * @returns {string | null}
  */
-export function formatMismatchMessage(template, result) {
+export function formatRefusalMessage(result) {
   if (result?.valid) {
     return null
   }
   const codes = [
     ...new Set((result?.errors ?? []).map((e) => e?.code).filter(Boolean))
   ]
-  const expected = template === SERVICE_TEMPLATE ? 'true' : 'false'
   return (
-    `the staged ${template} upload did not validate (${codes.join(', ') || 'no error code'}). ` +
-    `A ${template} run needs the target backend's SERVICE_TEMPLATE_ENABLED=${expected}; ` +
-    `check the flag on the environment, or set UPLOAD_TEMPLATE to match it.`
+    `the staged upload did not validate (${codes.join(', ') || 'no error code'}). ` +
+    'The service refuses the fixtures: check they are in a BNG Service template ' +
+    'version it reads, and regenerate them with npm run gen-fixtures if not.'
   )
 }
 
@@ -725,48 +599,45 @@ export function formatMismatchMessage(template, result) {
  * What a preflight says when the validate call threw.
  *
  * A 4xx is the service refusing the file, and the format gate refuses with an
- * error status rather than a 200, so the verdict is in the body and naming the
- * flag is the whole point. A body that did not parse (`err.body` null) still
- * names the flag, only without an error code. A 5xx or a network error is not a
- * format verdict and stays a plain preflight failure.
+ * error status rather than a 200, so the verdict is in the body. A body that
+ * did not parse (`err.body` null) is still explained, only without an error
+ * code. A 5xx or a network error is not a format verdict and stays a plain
+ * preflight failure.
  *
- * @param {string} template the run's UPLOAD_TEMPLATE
  * @param {string} endpoint the validate path the preflight called
  * @param {string} label the size that was preflighted
  * @param {{ status?: number, body?: { valid?: boolean, errors?: object[] } | null, message?: string }} err
  * @returns {string}
  */
-export function preflightFailureMessage(template, endpoint, label, err) {
-  const mismatch =
+export function preflightFailureMessage(endpoint, label, err) {
+  const refusal =
     err.status >= HTTP_BAD_REQUEST && err.status < 500
-      ? formatMismatchMessage(template, err.body)
+      ? formatRefusalMessage(err.body)
       : null
-  return mismatch
-    ? `${mismatch} (${describeError(err)})`
+  return refusal
+    ? `${refusal} (${describeError(err)})`
     : `preflight ${endpoint} of ${label} failed: ${describeError(err)}`
 }
 
 /**
  * Validate the first staged upload once, without a project, before anything
  * is built on it. Cheap — it is the smallest size — and it is the one check
- * that catches the run and the service disagreeing about the template, which
- * would otherwise surface as a plan full of refused validates.
+ * that catches the service refusing the fixtures, which would otherwise
+ * surface as a plan full of refused validates.
  */
-async function preflightTemplate(template, { label, uploadId }) {
-  const endpoint = validateEndpointFor(template)
+async function preflight({ label, uploadId }) {
+  const endpoint = PREPARE_ENDPOINT
   let result
   try {
     result = await postJson(`${API_BASE_URL}${endpoint}/${uploadId}`, {})
   } catch (err) {
-    throw new Error(preflightFailureMessage(template, endpoint, label, err))
+    throw new Error(preflightFailureMessage(endpoint, label, err))
   }
-  const mismatch = formatMismatchMessage(template, result)
-  if (mismatch) {
-    throw new Error(`${mismatch} (${JSON.stringify(result).slice(0, 300)})`)
+  const refusal = formatRefusalMessage(result)
+  if (refusal) {
+    throw new Error(`${refusal} (${JSON.stringify(result).slice(0, 300)})`)
   }
-  process.stderr.write(
-    `▸ preflight: ${label} ${template} upload validates via ${endpoint}\n`
-  )
+  process.stderr.write(`▸ preflight: ${label} upload validates via ${endpoint}\n`)
 }
 
 /**
@@ -803,14 +674,8 @@ async function main() {
   }
   mkdirSync(STAGE_DIR, { recursive: true })
 
-  const template = parseUploadTemplate(process.env.UPLOAD_TEMPLATE)
-  process.stderr.write(
-    `▸ upload template: ${template} (for ${PLAN_FOR_TEMPLATE[template]})\n`
-  )
-  const sizes = parseSizes(process.env.UPLOAD_SIZES || DEFAULT_SIZES).map(
-    (size) => ({ ...size, template })
-  )
-  assertPlanLabels(sizes, template)
+  const sizes = parseSizes(process.env.UPLOAD_SIZES || DEFAULT_SIZES)
+  assertPlanLabels(sizes)
 
   // Fatal on its own: every phase in the plan reads its projectId from this
   // CSV, so there is no partial run to salvage without it.
@@ -843,9 +708,9 @@ async function main() {
       `no size staged (${failed.join(', ')}) — there is no upload load to run`
     )
   }
-  // Fatal, unlike a size that did not stage: a template the service refuses
-  // fails every phase, so there is nothing worth running.
-  await preflightTemplate(template, staged[0])
+  // Fatal, unlike a size that did not stage: fixtures the service refuses
+  // fail every phase, so there is nothing worth running.
+  await preflight(staged[0])
   if (failed.length > 0) {
     process.stderr.write(
       `▸ WARNING: ${failed.length} of ${sizes.length} size(s) did not stage: ${failed.join(', ')}.\n` +
@@ -908,7 +773,6 @@ async function prepareOnePool({ size, label, count, piWanted, contentionWritten 
       `▸ preparing ${count} ${label} project(s) — validating the staged upload into each\n`
     )
     const projectIds = await preparePool({
-      template: size.template,
       label,
       count,
       uploadId: size.uploadId
@@ -939,37 +803,16 @@ async function prepareOnePool({ size, label, count, piWanted, contentionWritten 
     return contentionWritten
   }
 
-  await stagePostInterventionFor({ size, label, piWanted })
+  if (piWanted.has(label)) {
+    // The file already holds the post-intervention stage, so the upload
+    // staged for the size IS the post-intervention upload: one file, one
+    // scan, both endpoints.
+    process.stderr.write(
+      `▸ ${label} post-intervention: replaying the staged upload\n`
+    )
+    process.stdout.write(`piUploadId_${label}=${size.uploadId}\n`)
+  }
   return contentionWritten
-}
-
-/** The post-intervention upload for one size, when the profile asks for it. */
-async function stagePostInterventionFor({ size, label, piWanted }) {
-  if (!piWanted.has(label)) {
-    return
-  }
-  const replayed = stagedPostInterventionUploadId(size)
-  if (replayed) {
-    // The template file already holds the post-intervention stage, so the
-    // upload staged for the size IS the post-intervention upload: one file,
-    // one scan, both endpoints.
-    process.stderr.write(
-      `▸ ${label} post-intervention: replaying the staged template upload\n`
-    )
-    process.stdout.write(`piUploadId_${label}=${replayed}\n`)
-    return
-  }
-  try {
-    const uploadId = await stagePostIntervention({
-      label,
-      parcels: size.parcels
-    })
-    process.stdout.write(`piUploadId_${label}=${uploadId}\n`)
-  } catch (err) {
-    process.stderr.write(
-      `  ! ${label} post-intervention upload did not stage: ${describeError(err)}\n`
-    )
-  }
 }
 
 /**

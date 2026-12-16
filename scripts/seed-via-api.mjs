@@ -71,6 +71,10 @@ const TARGET_COUNT = positiveIntEnv("SEED_PROJECT_COUNT", DEFAULT_TARGET_COUNT);
 const BYTE_BUDGET = positiveIntEnv("SEED_BYTE_BUDGET", DEFAULT_BYTE_BUDGET);
 
 // ── project body ──────────────────────────────────────────────────────────────
+// A stored baseline names the template it came from; the backend refuses a
+// baseline document without one.
+const BASELINE_TEMPLATE = { name: "bng-service", version: "1.0" };
+
 // One area-habitat parcel in the canonical baseline shape (see the backend's
 // src/validation/project.js habitatSchema): featureId + status are the only
 // required fields; the rest add representative bulk. Unknown keys would fail
@@ -93,7 +97,9 @@ function makeParcel(index) {
 // budget regardless of the parcel shape.
 function parcelCountForBudget(name) {
   const envelopeBytes = Buffer.byteLength(
-    JSON.stringify({ project: { name, baseline: { habitats: [] } } }),
+    JSON.stringify({
+      project: { name, baseline: { template: BASELINE_TEMPLATE, habitats: [] } },
+    }),
   );
   const perParcelBytes = Buffer.byteLength(`${JSON.stringify(makeParcel(0))},`);
   const room = BYTE_BUDGET - envelopeBytes;
@@ -109,7 +115,9 @@ function makeProjectBody(name, parcels) {
   for (let i = 0; i < parcels; i += 1) {
     habitats.push(makeParcel(i));
   }
-  return { project: { name, baseline: { habitats } } };
+  return {
+    project: { name, baseline: { template: BASELINE_TEMPLATE, habitats } },
+  };
 }
 
 // ── API calls ─────────────────────────────────────────────────────────────────

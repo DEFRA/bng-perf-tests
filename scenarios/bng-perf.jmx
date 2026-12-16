@@ -2,7 +2,14 @@
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="bng perf">
-      <stringProp name="TestPlan.comments">The whole BNG performance suite as ONE plan, so a run produces ONE report — which
+      <stringProp name="TestPlan.comments">Every upload is the BNG Service template, ONE file per size holding both
+stages (fixtures/template-&lt;size&gt;.gpkg): the validate ladders replay it through
+/baseline/validate, which reads its Baseline tables, and the post-intervention
+ladder through /post-intervention/validate, with no pair. The upload journey
+validates through /post-intervention/validate, the single-file upload a user
+makes.
+
+The whole BNG performance suite as ONE plan, so a run produces ONE report — which
 is what the CDP portal serves (it renders a single dashboard from the root of the
 results prefix). Nothing needs selecting: an unset TEST_SCENARIO runs all of this.
 
@@ -244,22 +251,22 @@ vars and the delays move with it; override a delay and you own the arithmetic.</
           </elementProp>
           <elementProp name="journeyFile_normal" elementType="Argument">
             <stringProp name="Argument.name">journeyFile_normal</stringProp>
-            <stringProp name="Argument.value">${__P(journeyFile_normal,/opt/perftest/fixtures/baseline-normal.gpkg)}</stringProp>
+            <stringProp name="Argument.value">${__P(journeyFile_normal,/opt/perftest/fixtures/template-normal.gpkg)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="journeyFile_medium" elementType="Argument">
             <stringProp name="Argument.name">journeyFile_medium</stringProp>
-            <stringProp name="Argument.value">${__P(journeyFile_medium,/opt/perftest/fixtures/baseline-medium.gpkg)}</stringProp>
+            <stringProp name="Argument.value">${__P(journeyFile_medium,/opt/perftest/fixtures/template-medium.gpkg)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="journeyFile_large" elementType="Argument">
             <stringProp name="Argument.name">journeyFile_large</stringProp>
-            <stringProp name="Argument.value">${__P(journeyFile_large,/opt/perftest/fixtures/baseline-large.gpkg)}</stringProp>
+            <stringProp name="Argument.value">${__P(journeyFile_large,/opt/perftest/fixtures/template-large.gpkg)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="journeyFile_xlarge" elementType="Argument">
             <stringProp name="Argument.name">journeyFile_xlarge</stringProp>
-            <stringProp name="Argument.value">${__P(journeyFile_xlarge,/opt/perftest/fixtures/baseline-xlarge.gpkg)}</stringProp>
+            <stringProp name="Argument.value">${__P(journeyFile_xlarge,/opt/perftest/fixtures/template-xlarge.gpkg)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="journeyLargeBudgetMs" elementType="Argument">
@@ -879,7 +886,11 @@ vars and the delays move with it; override a delay and you own the arithmetic.</
       <!-- BEGIN GENERATED: ladders — scripts/gen-scenario.mjs, do not edit by hand -->
       <!-- Upload journey: 23 step(s) -->
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 1 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 1 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 1 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -1062,7 +1073,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 1 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -1115,7 +1126,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 2 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 2 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 2 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -1298,7 +1313,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 2 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -1351,7 +1366,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 3 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 3 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 3 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -1534,7 +1553,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 3 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -1587,7 +1606,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 4 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 4 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 4 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -1770,7 +1793,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 4 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -1823,7 +1846,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 5 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 5 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 5 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -2006,7 +2033,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 5 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -2059,7 +2086,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 6 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 6 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 6 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -2242,7 +2273,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 6 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -2295,7 +2326,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 7 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 7 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 7 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -2478,7 +2513,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 7 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -2531,7 +2566,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 8 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 8 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 8 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -2714,7 +2753,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 8 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -2767,7 +2806,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 9 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 9 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 9 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -2950,7 +2993,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 9 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -3003,7 +3046,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey normal @ 10 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 10 concurrent user(s), normal file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 10 concurrent user(s), normal file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -3186,7 +3233,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (normal) @ 10 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -3239,7 +3286,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey medium @ 1 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 1 concurrent user(s), medium file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 1 concurrent user(s), medium file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -3422,7 +3473,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (medium) @ 1 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -3475,7 +3526,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey medium @ 2 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 2 concurrent user(s), medium file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 2 concurrent user(s), medium file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -3658,7 +3713,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (medium) @ 2 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -3711,7 +3766,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey medium @ 5 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 5 concurrent user(s), medium file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 5 concurrent user(s), medium file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -3894,7 +3953,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (medium) @ 5 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -3947,7 +4006,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey medium @ 10 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 10 concurrent user(s), medium file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 10 concurrent user(s), medium file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -4130,7 +4193,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (medium) @ 10 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -4183,7 +4246,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 1 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 1 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 1 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -4366,7 +4433,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 1 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -4419,7 +4486,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 2 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 2 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 2 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -4602,7 +4673,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 2 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -4655,7 +4726,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 3 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 3 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 3 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -4838,7 +4913,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 3 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -4891,7 +4966,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 5 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 5 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 5 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -5074,7 +5153,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 5 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -5127,7 +5206,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 8 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 8 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 8 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -5310,7 +5393,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 8 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -5363,7 +5446,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey large @ 10 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 10 concurrent user(s), large file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 10 concurrent user(s), large file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -5546,7 +5633,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (large) @ 10 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -5599,7 +5686,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey xlarge @ 1 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 1 concurrent user(s), xlarge file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 1 concurrent user(s), xlarge file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -5782,7 +5873,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (xlarge) @ 1 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -5835,7 +5926,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey xlarge @ 2 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 2 concurrent user(s), xlarge file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 2 concurrent user(s), xlarge file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -6018,7 +6113,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (xlarge) @ 2 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -6071,7 +6166,11 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Upload journey xlarge @ 5 user(s)">
-        <stringProp name="TestPlan.comments">The FULL upload journey at 5 concurrent user(s), xlarge file —
+        <stringProp name="TestPlan.comments">The file is the BNG Service template, both stages in one, and the validate
+leg is /post-intervention/validate: the single-file upload a template user
+makes, which stores both stages.
+
+The FULL upload journey at 5 concurrent user(s), xlarge file —
 initiate, multipart POST to the CDP Uploader, then validate, as one closed
 loop per user. Every iteration is a real new upload, so the uploader and
 its scanner are inside the number.
@@ -6254,7 +6353,7 @@ redirect is NOT followed — it points at the frontend flow, not the API.</strin
             </hashTree>
           </hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="journey (xlarge) @ 5 user(s): validate">
-            <stringProp name="HTTPSampler.path">/baseline/validate/${journeyUploadId}</stringProp>
+            <stringProp name="HTTPSampler.path">/post-intervention/validate/${journeyUploadId}</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -7420,11 +7519,11 @@ other in the report so the difference between them is the uploader.</stringProp>
       </hashTree>
       <!-- Post-intervention validate: 7 step(s) -->
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate normal @ 1 user(s)">
-        <stringProp name="TestPlan.comments">1 thread(s) validating ONE staged post-intervention upload into
-1 prepared project(s) — each already holding the normal baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">1 thread(s) validating ONE staged normal BNG Service template upload
+into 1 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_normal_1,1)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -7520,11 +7619,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate normal @ 2 user(s)">
-        <stringProp name="TestPlan.comments">2 thread(s) validating ONE staged post-intervention upload into
-2 prepared project(s) — each already holding the normal baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">2 thread(s) validating ONE staged normal BNG Service template upload
+into 2 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_normal_2,2)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -7620,11 +7719,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate normal @ 5 user(s)">
-        <stringProp name="TestPlan.comments">5 thread(s) validating ONE staged post-intervention upload into
-5 prepared project(s) — each already holding the normal baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">5 thread(s) validating ONE staged normal BNG Service template upload
+into 5 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_normal_5,5)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -7720,11 +7819,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate normal @ 10 user(s)">
-        <stringProp name="TestPlan.comments">10 thread(s) validating ONE staged post-intervention upload into
-10 prepared project(s) — each already holding the normal baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">10 thread(s) validating ONE staged normal BNG Service template upload
+into 10 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_normal_10,10)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -7820,11 +7919,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate large @ 1 user(s)">
-        <stringProp name="TestPlan.comments">1 thread(s) validating ONE staged post-intervention upload into
-1 prepared project(s) — each already holding the large baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">1 thread(s) validating ONE staged large BNG Service template upload
+into 1 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_large_1,1)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -7920,11 +8019,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate large @ 2 user(s)">
-        <stringProp name="TestPlan.comments">2 thread(s) validating ONE staged post-intervention upload into
-2 prepared project(s) — each already holding the large baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">2 thread(s) validating ONE staged large BNG Service template upload
+into 2 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_large_2,0)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -8020,11 +8119,11 @@ reconciles against the stored baseline rather than starting from nothing.</strin
         </hashTree>
       </hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Post-intervention validate large @ 5 user(s)">
-        <stringProp name="TestPlan.comments">5 thread(s) validating ONE staged post-intervention upload into
-5 prepared project(s) — each already holding the large baseline the
-upload pairs with. This is the peer of /baseline/validate that no sampler
-in the plan had ever touched, and plausibly the heavier of the two: it
-reconciles against the stored baseline rather than starting from nothing.</stringProp>
+        <stringProp name="TestPlan.comments">5 thread(s) validating ONE staged large BNG Service template upload
+into 5 prepared project(s) — the same upload the validate ladders
+replay, as the file holds both stages. This endpoint checks both of them
+and the lineage between them, then replaces both of the project&apos;s documents,
+so it is the heavier of the two validates on the same bytes.</stringProp>
         <stringProp name="ThreadGroup.num_threads">${__P(users_pi_large_5,5)}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">1</stringProp>
         <boolProp name="ThreadGroup.scheduler">true</boolProp>
@@ -13341,14 +13440,15 @@ Set createThreads=0 to disable the group entirely.</stringProp>
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">// Build one POST /projects/new body with `parcels` baseline habitats.
 // Keys mirror scripts/seed-via-api.mjs exactly: the backend&apos;s habitatSchema
-// rejects unknown keys, so every key here must be one it recognises.
+// rejects unknown keys, so every key here must be one it recognises, and a
+// stored baseline must name the BNG Service template it came from.
 // Written with .times{} / .append() so this script contains no XML-special
 // characters and needs no escaping inside the .jmx.
 def parcels = (vars.get(&apos;createParcels&apos;) ?: &apos;25&apos;) as int
 def sb = new StringBuilder(parcels * 210 + 128)
 sb.append(&apos;{&quot;project&quot;:{&quot;name&quot;:&quot;perf-create &apos;)
   .append(UUID.randomUUID().toString())
-  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;habitats&quot;:[&apos;)
+  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;},&quot;habitats&quot;:[&apos;)
 parcels.times { i -&gt;
   if (i) { sb.append(&apos;,&apos;) }
   sb.append(&apos;{&quot;featureId&quot;:&quot;&apos;).append(UUID.randomUUID().toString())
@@ -13456,14 +13556,15 @@ environment. Set createLargeLoops=0 to skip the probe.</stringProp>
             <stringProp name="cacheKey">true</stringProp>
             <stringProp name="script">// Build one POST /projects/new body with `parcels` baseline habitats.
 // Keys mirror scripts/seed-via-api.mjs exactly: the backend&apos;s habitatSchema
-// rejects unknown keys, so every key here must be one it recognises.
+// rejects unknown keys, so every key here must be one it recognises, and a
+// stored baseline must name the BNG Service template it came from.
 // Written with .times{} / .append() so this script contains no XML-special
 // characters and needs no escaping inside the .jmx.
 def parcels = (vars.get(&apos;createLargeParcels&apos;) ?: &apos;25&apos;) as int
 def sb = new StringBuilder(parcels * 210 + 128)
 sb.append(&apos;{&quot;project&quot;:{&quot;name&quot;:&quot;perf-create &apos;)
   .append(UUID.randomUUID().toString())
-  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;habitats&quot;:[&apos;)
+  .append(&apos;&quot;,&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;},&quot;habitats&quot;:[&apos;)
 parcels.times { i -&gt;
   if (i) { sb.append(&apos;,&apos;) }
   sb.append(&apos;{&quot;featureId&quot;:&quot;&apos;).append(UUID.randomUUID().toString())

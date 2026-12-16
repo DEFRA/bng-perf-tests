@@ -918,46 +918,49 @@ describe('the committed plan', () => {
 })
 
 /**
- * The BNG Service template plan. check-scenario already proves it is exactly
- * what the generator makes of bng-perf.jmx; these pin what that has to MEAN,
- * so a change to the generator cannot quietly turn it back into a legacy run.
+ * Every upload is the BNG Service template, so the plan uploads its fixtures
+ * and validates the upload journey the way a user uploads one: through the
+ * post-intervention endpoint, which stores both stages.
  */
-describe('the template plan', () => {
-  const read = (name) => readFileSync(join(ROOT, 'scenarios', name), 'utf8')
-  const legacy = read('bng-perf.jmx')
-  const template = read('bng-perf-template.jmx')
-  const testnames = (jmx) =>
-    [...jmx.matchAll(/<(HTTPSamplerProxy|ThreadGroup|TransactionController)[^>]*testname="([^"]*)"/g)].map(
-      (m) => `${m[1]} ${m[2]}`
-    )
-  const samplerPaths = (jmx) =>
-    [...jmx.matchAll(/<stringProp name="HTTPSampler.path">([^<]*)<\/stringProp>/g)].map((m) => m[1])
-
-  test('has the same thread groups and samplers, by name, as the legacy plan', () => {
-    // summarise-run.mjs and every run anyone compares against key on these
-    // labels: a template run is only comparable with a legacy one row for row
-    // if the two plans name everything the same.
-    assert.deepEqual(testnames(template), testnames(legacy))
-  })
+describe('the plan uploads the BNG Service template', () => {
+  const plan = readFileSync(join(ROOT, 'scenarios', 'bng-perf.jmx'), 'utf8')
+  const samplerPaths = [
+    ...plan.matchAll(/<stringProp name="HTTPSampler.path">([^<]*)<\/stringProp>/g)
+  ].map((m) => m[1])
 
   test('validates the upload journey through the post-intervention endpoint', () => {
-    const paths = samplerPaths(template)
-    assert.ok(paths.includes('/post-intervention/validate/${journeyUploadId}'))
-    assert.ok(!paths.includes('/baseline/validate/${journeyUploadId}'))
-  })
-
-  test('leaves every other validate on the endpoint the legacy plan uses', () => {
-    const notJourney = (jmx) => samplerPaths(jmx).filter((p) => !p.includes('${journeyUploadId}'))
-    assert.deepEqual(notJourney(template), notJourney(legacy))
+    assert.ok(samplerPaths.includes('/post-intervention/validate/${journeyUploadId}'))
+    assert.ok(!samplerPaths.includes('/baseline/validate/${journeyUploadId}'))
   })
 
   test('falls back to the template fixtures, never the legacy ones', () => {
-    assert.doesNotMatch(template, /fixtures\/baseline-\w+\.gpkg/)
-    for (const size of SIZE_LABELS) {
+    assert.doesNotMatch(plan, /fixtures\/baseline-\w+\.gpkg/)
+    const defaults = new Map(
+      [...plan.matchAll(/\$\{__P\(journeyFile_(\w+),([^)]*)\)\}/g)].map((m) => [m[1], m[2]])
+    )
+    assert.deepEqual([...defaults.keys()].sort(), [...SIZE_LABELS].sort())
+    for (const [size, fallback] of defaults) {
       assert.ok(
-        template.includes(`fixtures/template-${size}.gpkg`),
-        `the template plan has no template-${size}.gpkg fallback`
+        fallback.endsWith(`/fixtures/template-${size}.gpkg`),
+        `journeyFile_${size} falls back to ${fallback}, not template-${size}.gpkg`
       )
+    }
+  })
+
+  // The backend refuses a stored baseline that does not name its template, so
+  // a create body that loses the marker fails every create sampler.
+  test('names the BNG Service template on every baseline it creates', () => {
+    const marker =
+      '&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;}'
+    const createSamplers = plan
+      .split('<HTTPSamplerProxy ')
+      .filter((sampler) =>
+        sampler.includes('<stringProp name="HTTPSampler.path">/projects/new</stringProp>')
+      )
+    assert.ok(createSamplers.length > 0, 'the plan has no POST /projects/new sampler')
+    for (const sampler of createSamplers) {
+      const name = /testname="([^"]*)"/.exec(sampler)[1]
+      assert.ok(sampler.includes(marker), `${name} builds a baseline with no bng-service template`)
     }
   })
 })

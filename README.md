@@ -32,7 +32,7 @@ from the **root** of the results prefix, so one report per task is what it can s
 | `Size ramp`                               | `bng-metric-backend`   | Cost of validating one file, across four file sizes.                          |
 | **`Upload journey <size> @ N user(s)`**   | backend + cdp-uploader | **N people each uploading their own file at once** — initiate, upload, scan, validate. |
 | `Validation cost vs concurrency (<size>) @ N user(s)` | `bng-metric-backend` | Validate cost alone as concurrency climbs — one staged upload, replayed.  |
-| `Post-intervention validate <size> @ N`   | `bng-metric-backend`   | The peer of `/baseline/validate`, against projects that already hold a baseline. |
+| `Post-intervention validate <size> @ N`   | `bng-metric-backend`   | The peer of `/baseline/validate`, the same upload validated into projects that already hold its baseline. |
 | `Habitat edit <size> @ N user(s)`         | `bng-metric-backend`   | `PUT …/habitats/{featureId}` throughput — each thread on its own project.     |
 | `Habitat edit contention @ N user(s)`     | `bng-metric-backend`   | The same PUT, all threads on **one** project — where the row lock starts 409ing. |
 | `Single-project fetch ramp`               | `bng-metric-backend`   | `GET /projects/{id}` by document size — the unbounded payload every habitat-list page pulls. |
@@ -498,34 +498,23 @@ window is sized to be wrong in the direction that costs wall clock rather than
 the direction that costs the result.
 
 These allowances, and the latency budgets (`validateBudgetMs`, `normalBudgetMs`,
-`journeyBudgetMs`, `journeyLargeBudgetMs`), are **frozen per template**:
-`entrypoint.sh` resolves a `legacy` set and a `service` set (the `TMPL_*` block,
-just after `UPLOAD_TEMPLATE`). The legacy set is the calibrated one above and
-stays put; the service set is **seeded identical to it** and is the place to
-retune the template on its own — a service upload carries the baseline and
-post-intervention stage in one file, so its post-intervention validate is the
-heavier path. `edit`/`fetch` budgets stay shared (same work either way), and an
-explicit `SIZE_ALLOWANCE_*` / `*_BUDGET_MS` env var still overrides either set.
+`journeyBudgetMs`, `journeyLargeBudgetMs`), are set in `entrypoint.sh`; an
+explicit `SIZE_ALLOWANCE_*` / `*_BUDGET_MS` env var overrides them.
 
-The two perf-test runs on 3 Nov 2026 (baselines table below) are the evidence
-for leaving the sets equal. On the same box the ramp barely moves with the
-template: legacy `normal` p95 256 ms and `xlarge` 5.7 s, service 294 ms and
-6.1 s, both inside the 2 s and 26 s allowances. The template-heavy paths are
-slower for the service file and still inside budget. Post-intervention `large`
-is 3.8 s at 1 user and 14.2 s at 5 with no errors on legacy, against 6.2 s and
-17.0 s (2 of 5 errors) on service. The local 90 s cliff does not appear on
-either. A large edit at 5 users exceeds the shared 3 s `editBudgetMs` on both
-(5.4 s legacy, 6.4 s service), so that stays a large-project cost. Both sets
-still go at BMD-1097.
+The perf-test run on 3 Nov 2026 (baselines table below) is the evidence for
+them: ramp `normal` p95 294 ms and `xlarge` 6.1 s, inside the 2 s and 26 s
+allowances. Post-intervention `large` is 6.2 s at 1 user and 17.0 s at 5 (2 of 5
+errors), inside the 30 s budget. A large edit at 5 users (6.4 s) exceeds the 3 s
+`editBudgetMs`, so that stays a large-project cost.
 
 #### What it uploads, and where the fixtures come from
 
-`scripts/make-gpkg.mjs` builds a valid baseline GeoPackage of any size by
-driving [`bng-library`](https://github.com/DEFRA/bng-library) — the same
-generator the harness CLI and the digital prototype use. Two calls: `generateOne`
-writes a synthetic file (baseline *and* proposed columns), then
-`deriveBaselineFromSynthetic` clears the proposed columns to leave a baseline
-document. The file has to be *valid* — one rejected at the format gate exits
+`scripts/make-gpkg.mjs` builds a valid BNG Service template GeoPackage of any
+size by driving [`bng-library`](https://github.com/DEFRA/bng-library) — the same
+generator the harness CLI and the digital prototype use: `generateSyntheticGpkg`
+with `format: 'bng-service'`, one file holding both the Baseline and the
+Post-Intervention tables, with no irreplaceable-habitat layers (the service
+refuses an irreplaceable habitat at upload). The file has to be *valid* — one rejected at the format gate exits
 before the expensive work and would measure nothing.
 
 Using the shared library rather than a bespoke generator is what makes the
@@ -564,10 +553,10 @@ where the service stops coping, not because anyone submits them today.
 
 | Label      | Parcels | File size | Generation |
 | ---------- | ------- | --------- | ---------- |
-| `normal` | 80      | 140 KB    | 0.02 s     |
-| `medium`   | 800     | 708 KB    | 0.08 s     |
-| `large`    | 5 000   | 3.9 MB    | 1.6 s      |
-| `xlarge`   | 12 000  | 9.3 MB    | 9.0 s      |
+| `normal`   | 80      | 188 KB    | 0.1 s      |
+| `medium`   | 800     | 888 KB    | 0.2 s      |
+| `large`    | 5 000   | 4.8 MB    | 2.6 s      |
+| `xlarge`   | 12 000  | 11.4 MB   | 15.1 s     |
 
 The ramp stops at `xlarge`. At 12 000 parcels it is already two orders of
 magnitude past anything the service is submitted in practice, so a bigger step
@@ -578,82 +567,31 @@ parcels costs roughly 19× the time. Staging the whole ramp costs ~11 s of
 generation before JMeter starts; each step's time is logged so a slow-looking
 start is identifiable as setup.
 
-#### The BNG Service template — `UPLOAD_TEMPLATE=service`
+#### The BNG Service template
 
-The service is moving from one legacy GeoPackage per stage to the **BNG Service
-template**: one file holding both the Baseline and the Post-intervention stage.
-Which one it accepts is the backend's `SERVICE_TEMPLATE_ENABLED` flag — never
-both — so the suite runs in one of two modes:
+The service takes only the **BNG Service template**: one file holding both the
+Baseline and the Post-intervention stage. Every upload in the suite is one,
+`fixtures/template-<size>.gpkg`, and each phase uses it like this:
 
-| `UPLOAD_TEMPLATE` | Plan                              | Fixtures                       | Target must have                  |
-| ----------------- | --------------------------------- | ------------------------------ | --------------------------------- |
-| `legacy` (default) | `scenarios/bng-perf.jmx`         | `fixtures/baseline-<size>.gpkg` | `SERVICE_TEMPLATE_ENABLED=false` |
-| `service`         | `scenarios/bng-perf-template.jmx` | `fixtures/template-<size>.gpkg` | `SERVICE_TEMPLATE_ENABLED=true`  |
-
-```bash
-UPLOAD_TEMPLATE=service docker compose up --build      # locally, against a flag-on stack
-PERF_TEMPLATE=service npm run perf                     # from the harness, after npm run dev:service-template
-```
-
-On CDP the variable is set like any other suite env var, in the environment's
-config — which is where it belongs, since the flag it has to match is per
-environment too.
-
-**A mismatch fails the run at staging, not in the report.** The suite cannot read
-the service's flag, so once the uploads are staged `stage-uploads.mjs` validates
-the first one — before preparing any project pool or starting JMeter — and stops,
-naming the flag value the target needs, if the
-format gate refuses it (`LEGACY_TEMPLATE_NOT_ACCEPTED` one way, a missing
-legacy layer the other). Without that, every validate in the run would be a fast
-rejection, and the run would report the service as quicker than it has ever been.
-
-**The template plan is the same suite.** Same phases, same schedule, same sampler
-names — so a template run's summary lines up row for row with a legacy run's.
-Each ladder keeps its legacy endpoint, so the two compare like with like:
-
-| Phase                                      | Template run                                                              |
+| Phase                                      | Upload                                                                    |
 | ------------------------------------------ | ------------------------------------------------------------------------- |
-| Size ramp, revalidate, saturation, mixed   | `/baseline/validate`, which reads the template file's Baseline tables    |
+| Size ramp, revalidate, saturation, mixed   | `/baseline/validate`, which reads the file's Baseline tables              |
 | Post-intervention ladder                   | `/post-intervention/validate` on the **same** upload — no pair to stage, as the file holds both stages; the endpoint checks both and the lineage between them, then stores both documents |
-| Upload journey                             | validate leg is `/post-intervention/validate`: the single-file upload a template user makes |
-| Burst (`--template`)                       | the frontend's post-intervention upload page, which needs no baseline first |
+| Upload journey                             | validate leg is `/post-intervention/validate`: the single-file upload a user makes |
+| Burst                                      | the frontend's post-intervention upload page, which needs no baseline first |
 
-`scenarios/bng-perf-template.jmx` is **generated** — `npm run gen-scenario`
-derives it from `bng-perf.jmx`, swapping only the plan name, its header and the
-`journeyFile_<size>` fallbacks in the hand-written half (`TEMPLATE_SHELL_EDITS`
-in `scripts/gen-scenario.mjs`) and rendering the ladders for the template. Edit
-`bng-perf.jmx` and regenerate; `npm run check-scenario` fails if either plan is
-stale or the template plan's hand-written half has drifted. The size-ramp
-allowances (and the latency budgets) are resolved per template in `entrypoint.sh`
-but **seeded identical today**: the ramp validates through `/baseline/validate`
-in both plans, so there is nothing yet to tell them apart. The service set exists
-so it can be tuned on its own after a complete service run (see the allowances
-note above); until then the ramp-coverage table says if a pass was cut off.
-
-The template fixtures come from `bng-library`'s `generateSyntheticGpkg` with
-`format: 'bng-service'`, seeded on the parcel count like the legacy ones, with
-the same red line and parcel counts and no irreplaceable-habitat layers. The
-library's own lineage and value checks pass on all four:
-
-| Label    | Parcels | Template file | Legacy file |
-| -------- | ------- | ------------- | ----------- |
-| `normal` | 80      | 188 KB        | 140 KB      |
-| `medium` | 800     | 888 KB        | 708 KB      |
-| `large`  | 5 000   | 4.8 MB        | 3.9 MB      |
-| `xlarge` | 12 000  | 11.4 MB       | 9.3 MB      |
-
-`manifest.json` lists every size once per template, under the same labels, with a
-`template` field (`legacy` | `service`) saying which.
-
-When the legacy template is decommissioned (BMD-1097), the template plan's values
-become `bng-perf.jmx`'s own, `bng-perf-template.jmx`, `TEMPLATE_SHELL_EDITS` and
-the `baseline-*` fixtures go, and `UPLOAD_TEMPLATE` goes with them — as does the
-`TMPL_*` per-template fork in `entrypoint.sh`, with the surviving set becoming the
-only one.
+**A refused file fails the run at staging, not in the report.** Once the uploads
+are staged, `stage-uploads.mjs` validates the first one — before preparing any
+project pool or starting JMeter — and stops if the format gate refuses it (for
+example a template version the service does not read), naming the error code.
+Without that, every validate in the run would be a fast rejection, and the run
+would report the service as quicker than it has ever been.
 
 ##### Recorded baselines
 
-The template's first numbers, to compare later runs against. Fill these in from
+The first numbers for each template, to compare later runs against. The legacy
+rows are the last runs of the legacy template, which the service no longer
+takes; they are kept for the record. Fill these in from
 the run summary (the `normal` row of the size ramp, and the journey's
 end-to-end p95) after the first full run of each template on the same
 environment, with the run id. The run id is the `YYYYMMDD-HHMMSS` prefix of the
@@ -715,9 +653,10 @@ projectId,featureId,broadType,habitatType,condition
 
 Three things make this affordable rather than a second run's worth of setup:
 
-- **One upload, N validates.** The same `uploadId` is validated into every project;
-  the bytes are uploaded and scanned once. `/baseline/validate/{uploadId}` is not
-  single-use — it reads the object from S3 each time.
+- **One upload, N validates.** The same `uploadId` is validated into every project,
+  through `/post-intervention/validate`, which stores both of its stages; the bytes
+  are uploaded and scanned once. The validate is not single-use — it reads the
+  object from S3 each time.
 - **The pool is sized from the active profile.** `entrypoint.sh` works out the widest
   step that will read each size and asks for exactly that many. A profile that does not
   run the `large` edit ladder never spends a 4 MB validate per project on it.
@@ -729,21 +668,12 @@ Three things make this affordable rather than a second run's worth of setup:
 The **contention** ladder gets `stage/contention.csv`: many features of **one** project,
 because that is the case the project row lock actually serialises.
 
-##### Post-intervention staging — how the pair is built
+##### Post-intervention staging
 
-`/post-intervention/validate` reconciles the upload against the baseline already stored
-on the project, so a post-intervention file generated independently would share no
-feature refs with it and reconcile against nothing.
-
-`bng-library`'s synthetic mode emits **one** file carrying both the baseline and the
-proposed state on every row — that file *is* the post-intervention half — and
-`deriveBaselineFromSynthetic` copies it and clears the proposed columns to leave the
-baseline. The pair therefore shares a redline, a parcel partition and every feature ref
-by construction. Generation is seeded, so regenerating the pair reproduces a baseline
-byte-identical to the committed fixture already staged.
-
-`scripts/make-gpkg.mjs` exposes that as `makeGeoPackagePair`; staging uploads the
-post-intervention half and emits `piUploadId_<size>`.
+A BNG Service template file already holds the post-intervention stage, so the
+upload staged for a size is also its post-intervention upload: staging emits it
+again as `piUploadId_<size>`, and the post-intervention ladder replays it into
+projects that already hold its baseline.
 
 ##### A phase whose prerequisite is missing is absent, not wrong
 
@@ -832,7 +762,6 @@ run is meaningless.
 | -------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
 | `PROFILE`                        | unset → `standard`                             | **The CDP portal's Profile field.** Names a profile (`standard` \| `short` \| `ratelimit`). This is the variable a CDP task carries; every run states what it resolved. |
 | `TEST_SCENARIO`                  | `bng-perf`                                     | Names a **plan** (`scenarios/<name>.jmx`), and — second, for local runs — a profile. Owned by the base image, never set by the portal. |
-| `UPLOAD_TEMPLATE`                | `legacy`                                       | `legacy` or `service` — which upload template the run uploads, and so which plan it runs. Must match the target's `SERVICE_TEMPLATE_ENABLED`; see [the BNG Service template](#the-bng-service-template--upload_templateservice). |
 | `UPLOAD_SIZES`                   | `normal:80,medium:800,large:5000,xlarge:12000` | How big each step is. `label:parcels` pairs — the **labels are fixed**, see below. |
 | `STAGE_UPLOADS`                  | `true` for this plan                           | `false` skips staging *and* every phase that needed it.         |
 | `CDP_UPLOADER_URL`               | `https://cdp-uploader.<ENVIRONMENT>.cdp-int.defra.cloud` | The uploader to POST staged files to.                 |
@@ -1149,11 +1078,9 @@ at once, or `--keep-open` to wait for Enter instead.
 `medium` (800), `large` (5,000, the default) or `xlarge` (12,000) — so a window
 uploads exactly the file a JMeter phase would. `--file` takes a path instead.
 
-`--template` bursts the BNG Service template instead: each window uploads the
-size's `template-<size>.gpkg` through the post-intervention upload page, which
-stores both stages and needs no baseline first. The service must be running with
-`SERVICE_TEMPLATE_ENABLED=true`; against a flag-off service every window comes
-back with the format error, which is a quick way to tell.
+Each window uploads the size's `template-<size>.gpkg` through the
+post-intervention upload page, which stores both stages and needs no baseline
+first.
 
 Three things it does deliberately:
 
@@ -1219,7 +1146,7 @@ run prints the non-OK responses inline:
 
 ```
   What the service answered:
-  #1  503 POST /projects/abc/upload-baseline-file
+  #1  503 POST /projects/abc/upload-post-intervention-file
         reports/burst--1.txt
 ```
 
