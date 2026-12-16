@@ -71,14 +71,14 @@ const TARGET_COUNT = positiveIntEnv("SEED_PROJECT_COUNT", DEFAULT_TARGET_COUNT);
 const BYTE_BUDGET = positiveIntEnv("SEED_BYTE_BUDGET", DEFAULT_BYTE_BUDGET);
 
 // ── project body ──────────────────────────────────────────────────────────────
-// One area-habitat parcel in the canonical baseline shape (see the backend's
-// src/validation/project.js habitatSchema): featureId + status are the only
-// required fields; the rest add representative bulk. Unknown keys would fail
-// validation, so every key here is one the schema recognises.
 // A stored baseline names the template it came from; the backend refuses a
 // baseline document without one.
 const BASELINE_TEMPLATE = { name: "bng-service", version: "1.0" };
 
+// One area-habitat parcel in the canonical baseline shape (see the backend's
+// src/validation/project.js habitatSchema): featureId + status are the only
+// required fields; the rest add representative bulk. Unknown keys would fail
+// validation, so every key here is one the schema recognises.
 function makeParcel(index) {
   return {
     featureId: randomUUID(),

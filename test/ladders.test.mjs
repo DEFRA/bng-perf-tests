@@ -935,11 +935,32 @@ describe('the plan uploads the BNG Service template', () => {
 
   test('falls back to the template fixtures, never the legacy ones', () => {
     assert.doesNotMatch(plan, /fixtures\/baseline-\w+\.gpkg/)
-    for (const size of SIZE_LABELS) {
+    const defaults = new Map(
+      [...plan.matchAll(/\$\{__P\(journeyFile_(\w+),([^)]*)\)\}/g)].map((m) => [m[1], m[2]])
+    )
+    assert.deepEqual([...defaults.keys()].sort(), [...SIZE_LABELS].sort())
+    for (const [size, fallback] of defaults) {
       assert.ok(
-        plan.includes(`fixtures/template-${size}.gpkg`),
-        `the plan has no template-${size}.gpkg fallback`
+        fallback.endsWith(`/fixtures/template-${size}.gpkg`),
+        `journeyFile_${size} falls back to ${fallback}, not template-${size}.gpkg`
       )
+    }
+  })
+
+  // The backend refuses a stored baseline that does not name its template, so
+  // a create body that loses the marker fails every create sampler.
+  test('names the BNG Service template on every baseline it creates', () => {
+    const marker =
+      '&quot;baseline&quot;:{&quot;template&quot;:{&quot;name&quot;:&quot;bng-service&quot;,&quot;version&quot;:&quot;1.0&quot;}'
+    const createSamplers = plan
+      .split('<HTTPSamplerProxy ')
+      .filter((sampler) =>
+        sampler.includes('<stringProp name="HTTPSampler.path">/projects/new</stringProp>')
+      )
+    assert.ok(createSamplers.length > 0, 'the plan has no POST /projects/new sampler')
+    for (const sampler of createSamplers) {
+      const name = /testname="([^"]*)"/.exec(sampler)[1]
+      assert.ok(sampler.includes(marker), `${name} builds a baseline with no bng-service template`)
     }
   })
 })
