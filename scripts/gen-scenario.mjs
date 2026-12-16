@@ -984,7 +984,7 @@ function mixedWorkloadGroup(defaults) {
         '30-second phase can see.\n\n' +
         'The edit and revalidate slices deliberately share the prepared pool, so\n' +
         'a project is being edited while it is being re-validated. That is safe\n' +
-        'to repeat: carry-forward-feature-ids.js keys featureIds by parcel ref,\n' +
+        'to repeat: carry-forward-feature-ids.js keys featureIds by Habitat Ref,\n' +
         'so re-validating the same file into the same project reuses the ids the\n' +
         'edit slice is reading from the CSV rather than minting new ones. Without\n' +
         'that, every revalidate would 404 the edits behind it.'

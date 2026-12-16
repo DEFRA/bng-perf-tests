@@ -11900,7 +11900,7 @@ a growing session store or pool exhaustion to show up, none of which a
 
 The edit and revalidate slices deliberately share the prepared pool, so
 a project is being edited while it is being re-validated. That is safe
-to repeat: carry-forward-feature-ids.js keys featureIds by parcel ref,
+to repeat: carry-forward-feature-ids.js keys featureIds by Habitat Ref,
 so re-validating the same file into the same project reuses the ids the
 edit slice is reading from the CSV rather than minting new ones. Without
 that, every revalidate would 404 the edits behind it.</stringProp>

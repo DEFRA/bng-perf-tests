@@ -68,10 +68,13 @@ VALUES ('${PROJECT_ID}', '${sub}', NULL, NULL,
       'habitats', (
       SELECT jsonb_agg(jsonb_build_object(
         'featureId', gen_random_uuid(),
-        'parcelRef', 'p' || g,
-        'habitat', 'Mixed scrub',
-        'areaHectares', 0.5,
-        'condition', 'Moderate'
+        'ref', 'p' || g,
+        'type', 'Mixed scrub',
+        'broadType', 'Heathland and shrub',
+        'distinctiveness', 'Medium',
+        'condition', 'Moderate',
+        'area', 5000,
+        'status', 'Complete'
       )) FROM generate_series(1, ${parcels}) g))))
 ON CONFLICT (id) DO UPDATE
   SET user_id = EXCLUDED.user_id, project = EXCLUDED.project, updated_at = now();`;
