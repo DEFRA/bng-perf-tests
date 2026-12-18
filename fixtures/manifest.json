@@ -16,13 +16,13 @@
       "label": "large",
       "parcels": 5000,
       "file": "template-large.gpkg",
-      "bytes": 5025792
+      "bytes": 5013504
     },
     {
       "label": "xlarge",
       "parcels": 12000,
       "file": "template-xlarge.gpkg",
-      "bytes": 11919360
+      "bytes": 11890688
     }
   ]
 }
